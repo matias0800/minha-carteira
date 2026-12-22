@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Carteira" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>Minha Carteira — Painel de Investimentos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">MC</div>
+        <div>
+          <div class="brand-title">Minha Carteira</div>
+          <div class="brand-sub">Ações · FIIs · Renda Fixa</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-icon">📊</span>
+          <span>Visão Geral</span>
+        </button>
+        <button class="nav-item" data-tab="portfolio">
+          <span class="nav-icon">💼</span>
+          <span>Minha Carteira</span>
+        </button>
+        <button class="nav-item" data-tab="recommendations">
+          <span class="nav-icon">🎯</span>
+          <span>Altas, Baixas &amp; Recomendações</span>
+        </button>
+        <button class="nav-item" data-tab="dividends">
+          <span class="nav-icon">💰</span>
+          <span>Projeção de Dividendos</span>
+        </button>
+        <button class="nav-item" data-tab="fixed-income">
+          <span class="nav-icon">🏦</span>
+          <span>Renda Fixa &amp; Meta</span>
+        </button>
+        <button class="nav-item" data-tab="transactions">
+          <span class="nav-icon">➕</span>
+          <span>Lançamentos</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-box">
+          <div class="sync-label">Última atualização</div>
+          <div class="sync-time" id="syncTime">Carregando...</div>
+          <div class="sync-source" id="syncSource"></div>
+        </div>
+        <button class="btn btn-primary btn-full" id="btnAtualizar">
+          <span id="btnAtualizarIcon">🔄</span>
+          <span id="btnAtualizarText">Atualizar Carteira (Python)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="btnMenu" aria-label="Menu">☰</button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Visão Geral</h1>
+            <p class="page-subtitle" id="pageSubtitle">Resumo consolidado do seu patrimônio e desempenho</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="ibov-pill" id="ibovPill">IBOV: —</div>
+          <button class="btn btn-primary" id="btnMobile" style="padding:7px 12px;font-size:12px;">📱 Celular</button>
+          <button class="icon-btn" id="btnTheme" title="Alternar tema">☀️</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: VISÃO GERAL -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="kpi-grid" id="overviewKpis"></div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Evolução Patrimonial</h3>
+                  <p class="muted">Patrimônio total vs. Renda fixa ao longo do tempo</p>
+                </div>
+                <div class="segmented" id="serieRange">
+                  <button class="seg-btn" data-days="30">30d</button>
+                  <button class="seg-btn" data-days="60">60d</button>
+                  <button class="seg-btn active" data-days="0">Tudo</button>
+                </div>
+              </div>
+              <div class="chart-box chart-tall">
+                <canvas id="chartEvolucao"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Alocação Geral</h3>
+                  <p class="muted">Distribuição por classe de ativo</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="chartClasses"></canvas>
+              </div>
+              <div class="legend-list" id="legendClasses"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Composição por Setor (RV)</h3>
+                  <p class="muted">Peso percentual na Renda Variável</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="chartSetores"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Quem está Subindo e Descendo</h3>
+                  <p class="muted">Ativos da sua carteira com recomendação</p>
+                </div>
+                <div class="segmented" id="moversPeriod">
+                  <button class="seg-btn active" data-period="var_dia">Hoje</button>
+                  <button class="seg-btn" data-period="var_1m">30d</button>
+                  <button class="seg-btn" data-period="var_12m">12m</button>
+                </div>
+              </div>
+              <div class="movers-grid" id="overviewMovers"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MINHA CARTEIRA -->
+        <section class="tab-panel" id="tab-portfolio">
+          <div class="toolbar card">
+            <input type="search" id="searchPortfolio" class="input" placeholder="Buscar ticker ou setor (ex.: HGLG11, bancos)..." />
+            <div class="segmented" id="filterClass">
+              <button class="seg-btn active" data-val="todos">Todos</button>
+              <button class="seg-btn" data-val="Ação">Ações</button>
+              <button class="seg-btn" data-val="FII">FIIs</button>
+              <button class="seg-btn" data-val="BDR">BDRs</button>
+            </div>
+            <select id="sortPortfolio" class="select">
+              <option value="total:desc">Maior Valor</option>
+              <option value="rend_cota:desc">Maior Ganho / 1 cota</option>
+              <option value="var_dia:desc">Maior Alta (Hoje)</option>
+              <option value="var_dia:asc">Maior Queda (Hoje)</option>
+              <option value="var_1m:desc">Maior Alta (30d)</option>
+              <option value="var_12m:desc">Maior Alta (12m)</option>
+              <option value="dy:desc">Maior DY 12m</option>
+              <option value="renda_mes:desc">Maior Renda/mês</option>
+              <option value="resultado:desc">Melhor Resultado</option>
+              <option value="resultado:asc">Pior Resultado</option>
+            </select>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="data-table sticky-first-col" id="portfolioTable">
+                <thead>
+                  <tr>
+                    <th>Ativo</th>
+                    <th class="num">Qtd</th>
+                    <th class="num">PM</th>
+                    <th class="num">Atual</th>
+                    <th class="num">Ganho / 1 cota</th>
+                    <th class="num">Total / Peso</th>
+                    <th class="num">Resultado</th>
+                    <th class="num">Hoje</th>
+                    <th class="num">30d</th>
+                    <th class="num">12m</th>
+                    <th class="num">DY 12m</th>
+                    <th class="num">Renda/mês</th>
+                    <th class="num">Preço-Teto</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolioBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Simulador de Alocação Futura (X em RF + Y em RV) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Projeção Futura: Alocação em Renda Fixa (X) + Renda Variável (Y)</h3>
+                <p class="muted">Simule quanto seu patrimônio e sua renda passiva crescem alocando X por mês em RF e Y por mês em Ações/FIIs</p>
+              </div>
+            </div>
+            <div class="alloc-grid">
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <div class="sim-label"><span>Aporte mensal em Renda Fixa (X)</span><strong id="allocRfVal">R$ 5.000</strong></div>
+                  <input type="range" id="allocRf" min="0" max="20000" step="250" value="5000" />
+                </div>
+                <div class="sim-field">
+                  <div class="sim-label"><span>Aporte mensal em Renda Variável (Y)</span><strong id="allocRvVal">R$ 2.000</strong></div>
+                  <input type="range" id="allocRv" min="0" max="20000" step="250" value="2000" />
+                </div>
+                <div class="sim-field">
+                  <div class="sim-label"><span>Horizonte da projeção</span><strong id="allocMesesVal">24 meses (2 anos)</strong></div>
+                  <input type="range" id="allocMeses" min="6" max="120" step="6" value="24" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label>CDI anual (%)</label>
+                    <input type="number" id="allocCdi" class="input" step="0.1" value="13.65" />
+                  </div>
+                  <div class="form-row">
+                    <label>DY anual da RV (%)</label>
+                    <input type="number" id="allocDy" class="input" step="0.1" value="9.5" />
+                  </div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="allocReinvest" checked />
+                  <span>Reinvestir dividendos na Renda Variável</span>
+                </label>
+              </div>
+
+              <div>
+                <div class="alloc-kpis" id="allocKpis"></div>
+                <div class="chart-box chart-tall">
+                  <canvas id="chartAllocSim"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: ALTAS, BAIXAS & RECOMENDAÇÕES -->
+        <section class="tab-panel" id="tab-recommendations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Sugestão de Aporte do Mês</h3>
+                <p class="muted">Calculada pelo seu script Python com base nas regras da aba Config</p>
+              </div>
+              <div class="pill-group" id="sugestaoResumo"></div>
+            </div>
+            <div class="sugestao-grid" id="sugestaoCards"></div>
+          </div>
+
+          <div class="toolbar card">
+            <input type="search" id="searchRadar" class="input" placeholder="Filtrar ticker, casa (Santander, BTG, XP...) ou setor..." />
+            <div class="segmented" id="radarOrigin">
+              <button class="seg-btn active" data-val="todos">Todos</button>
+              <button class="seg-btn" data-val="carteira">Na Carteira</button>
+              <button class="seg-btn" data-val="fora">Fora da Carteira</button>
+            </div>
+            <select id="radarSituacao" class="select">
+              <option value="todos">Todas Situações</option>
+              <option value="comprar">COMPRAR ESTE MÊS</option>
+              <option value="alternativa">BOA ALTERNATIVA</option>
+              <option value="esperar">ESPERAR PREÇO</option>
+              <option value="manter">MANTER, SEM APORTAR</option>
+              <option value="revisar">REVISAR</option>
+              <option value="fora">FORA DO CRITÉRIO</option>
+            </select>
+            <select id="radarDirection" class="select">
+              <option value="todos">Subindo e Descendo</option>
+              <option value="up_dia">Subindo Hoje ▲</option>
+              <option value="down_dia">Descendo Hoje ▼</option>
+              <option value="up_1m">Subindo 30d ▲</option>
+              <option value="down_1m">Descendo 30d ▼</option>
+              <option value="up_12m">Subindo 12m ▲</option>
+              <option value="down_12m">Descendo 12m ▼</option>
+            </select>
+          </div>
+
+          <div class="radar-grid" id="radarGrid"></div>
+        </section>
+
+        <!-- TAB 4: PROJEÇÃO DE DIVIDENDOS -->
+        <section class="tab-panel" id="tab-dividends">
+          <div class="kpi-grid kpi-4" id="dividendsKpis"></div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 id="provChartTitle">Projeção Mensal de Proventos</h3>
+                  <p class="muted">FIIs + Ações atuais + Novos aportes planejados</p>
+                </div>
+              </div>
+              <div class="chart-box chart-tall">
+                <canvas id="chartProventos"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Top Pagadores (R$/mês)</h3>
+                  <p class="muted">Renda mensal estimada hoje por ativo</p>
+                </div>
+              </div>
+              <div class="chart-box chart-tall">
+                <canvas id="chartPagadores"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-header">
+              <h3>Detalhamento Mês a Mês</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mês</th>
+                    <th class="num">FIIs</th>
+                    <th class="num">Ações</th>
+                    <th class="num">Novos Aportes</th>
+                    <th class="num">Total Estimado</th>
+                  </tr>
+                </thead>
+                <tbody id="proventosBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: RENDA FIXA & META -->
+        <section class="tab-panel" id="tab-fixed-income">
+          <div class="kpi-grid kpi-4" id="rfKpis"></div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Projeção até a Meta (Renda Fixa Livre)</h3>
+                  <p class="muted">Cenários do script: Seu plano vs. CDI 12% vs. CDI 15%</p>
+                </div>
+              </div>
+              <div class="chart-box chart-tall">
+                <canvas id="chartCenarios"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Simulador Rápido da Meta</h3>
+                  <p class="muted">Teste outros aportes e taxas na hora</p>
+                </div>
+              </div>
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <div class="sim-label"><span>Aporte mensal em RF</span><strong id="simAporteVal">R$ 8.000</strong></div>
+                  <input type="range" id="simAporte" min="2000" max="15000" step="500" value="8000" />
+                </div>
+                <div class="sim-field">
+                  <div class="sim-label"><span>CDI anual esperado</span><strong id="simCdiVal">13,15%</strong></div>
+                  <input type="range" id="simCdi" min="8" max="16" step="0.25" value="13.15" />
+                </div>
+                <div class="sim-field">
+                  <div class="sim-label"><span>IR médio no resgate</span><strong id="simIrVal">20,0%</strong></div>
+                  <input type="range" id="simIr" min="15" max="22.5" step="2.5" value="20" />
+                </div>
+                <div class="sim-result" id="simResult"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-header">
+              <div>
+                <h3>Títulos de Renda Fixa</h3>
+                <p class="muted" id="rfContasResumo"></p>
+              </div>
+              <div class="toolbar-inline">
+                <div class="segmented" id="rfFilterConta">
+                  <button class="seg-btn active" data-val="todas">Todas</button>
+                  <button class="seg-btn" data-val="XP">XP</button>
+                  <button class="seg-btn" data-val="Nubank">Nubank</button>
+                </div>
+                <div class="segmented" id="rfFilterLiq">
+                  <button class="seg-btn active" data-val="todos">Todos</button>
+                  <button class="seg-btn" data-val="livre">Livre p/ Meta</button>
+                  <button class="seg-btn" data-val="preso">Preso</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Conta</th>
+                    <th>Título</th>
+                    <th>Taxa</th>
+                    <th class="num">Saldo</th>
+                    <th>Vencimento</th>
+                    <th>Liquidez</th>
+                    <th>Status Meta</th>
+                  </tr>
+                </thead>
+                <tbody id="rfBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: LANÇAMENTOS -->
+        <section class="tab-panel" id="tab-transactions">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Novo Lançamento</h3>
+                  <p class="muted">Salva em <code>lancamentos_app_*.json</code> para o <code>atualizar_carteira.py</code> importar na planilha</p>
+                </div>
+              </div>
+
+              <div class="segmented mb-16" id="txTypeTabs">
+                <button class="seg-btn active" data-type="compra">Compra</button>
+                <button class="seg-btn" data-type="venda">Venda</button>
+                <button class="seg-btn" data-type="saldo">Saldo XP/Nu</button>
+                <button class="seg-btn" data-type="provento">Provento</button>
+                <button class="seg-btn" data-type="aporte_rf">Aporte RF</button>
+              </div>
+
+              <form id="txForm" class="tx-form">
+                <div class="form-row">
+                  <label>Data</label>
+                  <input type="date" id="txData" class="input" required />
+                </div>
+
+                <!-- Compra / Venda -->
+                <div class="tx-group" data-for="compra venda">
+                  <div class="form-row">
+                    <label>Ticker (ex.: PETR4, KNCR11)</label>
+                    <input type="text" id="txTicker" class="input" placeholder="PETR4" />
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-row">
+                      <label>Quantidade</label>
+                      <input type="number" id="txQtd" class="input" min="1" step="1" placeholder="10" />
+                    </div>
+                    <div class="form-row">
+                      <label>Preço unitário (R$)</label>
+                      <input type="number" id="txPreco" class="input" min="0.01" step="0.01" placeholder="41.62" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Saldo Diário -->
+                <div class="tx-group hidden" data-for="saldo">
+                  <div class="form-grid-2">
+                    <div class="form-row">
+                      <label>Saldo XP (R$)</label>
+                      <input type="number" id="txXp" class="input" step="0.01" placeholder="42829.15" />
+                    </div>
+                    <div class="form-row">
+                      <label>Saldo Nubank (R$)</label>
+                      <input type="number" id="txNubank" class="input" step="0.01" placeholder="83268.26" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Provento -->
+                <div class="tx-group hidden" data-for="provento">
+                  <div class="form-grid-2">
+                    <div class="form-row">
+                      <label>Ticker</label>
+                      <input type="text" id="txProvTicker" class="input" placeholder="HGLG11" />
+                    </div>
+                    <div class="form-row">
+                      <label>Valor recebido (R$)</label>
+                      <input type="number" id="txProvValor" class="input" step="0.01" placeholder="153.57" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Aporte RF -->
+                <div class="tx-group hidden" data-for="aporte_rf">
+                  <div class="form-grid-2">
+                    <div class="form-row">
+                      <label>Conta</label>
+                      <select id="txRfConta" class="select">
+                        <option value="XP">XP</option>
+                        <option value="Nubank">Nubank</option>
+                      </select>
+                    </div>
+                    <div class="form-row">
+                      <label>Valor do aporte (R$)</label>
+                      <input type="number" id="txRfValor" class="input" step="0.01" placeholder="5000.00" />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label>Nome do título</label>
+                    <input type="text" id="txRfTitulo" class="input" placeholder="caixinha nubank ou CDB BANCO XP" />
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-row">
+                      <label>Liquidez</label>
+                      <input type="text" id="txRfLiq" class="input" value="diário" />
+                    </div>
+                    <div class="form-row">
+                      <label>Taxa</label>
+                      <input type="text" id="txRfTaxa" class="input" value="100%" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Salvar Lançamento</button>
+                </div>
+              </form>
+              <div id="txFeedback" class="feedback hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Log do Script Python</h3>
+                  <p class="muted">Saída da última execução de <code>atualizar_carteira.py</code></p>
+                </div>
+              </div>
+              <pre class="console-box" id="pythonLog">Clique em "Atualizar Carteira (Python)" no menu lateral para rodar o script de atualização agora mesmo.</pre>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Detalhes do Ativo -->
+  <div class="modal-backdrop hidden" id="assetModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="modalTicker">—</h2>
+            <span class="badge" id="modalSituacao">—</span>
+          </div>
+          <p class="muted" id="modalMeta">—</p>
+        </div>
+        <button class="icon-btn" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-metrics" id="modalMetrics"></div>
+        <div class="modal-section">
+          <h4>Recomendações</h4>
+          <p id="modalRec" class="modal-rec"></p>
+        </div>
+        <div class="modal-section">
+          <h4>Análise Completa &amp; Qualidade de Dividendos</h4>
+          <p id="modalTexto" class="modal-texto"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Acesso pelo Celular -->
+  <div class="modal-backdrop hidden" id="mobileModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <div>
+          <h2>📱 Acessar no Celular</h2>
+          <p class="muted">Conecte seu celular no mesmo Wi-Fi deste computador</p>
+        </div>
+        <button class="icon-btn" id="btnCloseMobileModal">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div id="mobileQrWrap" style="background:#fff;padding:14px;border-radius:14px;display:inline-block;margin:8px 0 14px;">
+          <img id="mobileQrImg" alt="QR Code" width="190" height="190" style="display:block;" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <div class="muted" style="margin-bottom:4px;">Ou digite no navegador do celular:</div>
+          <code id="mobileUrlText" style="display:inline-block;padding:8px 14px;background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;font-size:15px;font-weight:700;">—</code>
+        </div>
+        <div class="modal-texto" style="text-align:left;font-size:12.5px;">
+          <strong>Para instalar como app na tela inicial:</strong><br/>
+          • <strong>Android (Chrome):</strong> abra o link, toque nos 3 pontinhos (⋮) e escolha <em>"Adicionar à tela inicial"</em> / <em>"Instalar app"</em>.<br/>
+          • <strong>iPhone (Safari):</strong> abra o link, toque em Compartilhar (↑) e escolha <em>"Adicionar à Tela de Início"</em>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal PIN (usado quando hospedado no GitHub Pages com criptografia AES-256-GCM) -->
+  <div class="modal-backdrop hidden" id="pinModal">
+    <div class="modal" style="max-width:380px;text-align:center;">
+      <div class="modal-header" style="justify-content:center;border:none;padding-bottom:6px;margin-bottom:8px;">
+        <div>
+          <h2>🔒 Minha Carteira</h2>
+          <p class="muted">Digite seu PIN para descriptografar os dados</p>
+        </div>
+      </div>
+      <form id="pinForm" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="password" id="pinInput" class="input" inputmode="numeric" placeholder="Digite seu PIN" style="text-align:center;font-size:18px;letter-spacing:4px;" required />
+        <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="pinRemember" checked />
+          <span>Lembrar PIN neste aparelho</span>
+        </label>
+        <div id="pinErr" class="neg hidden" style="font-size:12px;">PIN incorreto. Tente novamente.</div>
+        <button type="submit" class="btn btn-primary btn-full">Desbloquear Carteira</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
